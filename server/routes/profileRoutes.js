@@ -17,6 +17,10 @@ const {
 } = require("../controllers/resumeAccessController");
 
 const {
+  getIntelligence,
+} = require("../controllers/intelligenceController");
+
+const {
   protect,
 } = require("../middleware/auth");
 
@@ -38,16 +42,37 @@ const uploadLimiter = rateLimit({
   },
 });
 
-// Protect all profile routes
+const intelligenceLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 30,
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+
+  keyGenerator: (req) =>
+    String(req.user._id),
+
+  message: {
+    success: false,
+    message:
+      "Too many intelligence requests. Please try again shortly.",
+  },
+});
+
+// All profile endpoints require authentication.
 router.use(protect);
 
-// Retrieve candidate profile
+// Candidate profile
 router.get("/", getProfile);
-
-// Update candidate profile
 router.put("/", updateProfile);
 
-// Upload or replace resume
+// Career intelligence
+router.get(
+  "/intelligence",
+  intelligenceLimiter,
+  getIntelligence
+);
+
+// Resume upload
 router.post(
   "/resume",
   uploadLimiter,
@@ -61,13 +86,13 @@ router.get(
   getResume
 );
 
-// Phase 8 secure resume preview and download
+// Phase 8 secure preview and download
 router.get(
   "/resume/file",
   getResumeFile
 );
 
-// Remove resume from candidate profile
+// Remove profile resume reference
 router.delete(
   "/resume",
   deleteResume
