@@ -5,6 +5,7 @@
 @import "./styles/pages.css";
 @import "./styles/jobCards.css";
 @import "./styles/home.css";
+@import "./styles/jobSearch.css";
 *,
 *::before,
 *::after {

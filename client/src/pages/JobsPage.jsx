@@ -3,338 +3,400 @@ import {
   useState,
 } from "react";
 
-import {
-  Link,
-  useSearchParams,
-} from "react-router-dom";
+import { Link } from "react-router-dom";
 
 import {
-  Search,
-  ArrowLeft,
-  ArrowRight,
+  SearchX,
   RefreshCw,
+  Info,
+  BriefcaseBusiness,
 } from "lucide-react";
 
-import JobCard from "../components/jobs/JobCard";
-import PageHeader from "../components/common/PageHeader";
-import Alert from "../components/common/Alert";
-import Loader from "../components/common/Loader";
-import EmptyState from "../components/common/EmptyState";
-import Button from "../components/common/Button";
+// Advanced job search components
+import JobSearchHero from "../components/jobs/JobSearchHero";
+import JobFilters from "../components/jobs/JobFilters";
+import MobileFilterDrawer from "../components/jobs/MobileFilterDrawer";
+import ActiveFilters from "../components/jobs/ActiveFilters";
+import JobResultsToolbar from "../components/jobs/JobResultsToolbar";
+import JobPagination from "../components/jobs/JobPagination";
+import JobCardSkeleton from "../components/jobs/JobCardSkeleton";
 
-import jobService from "../services/jobService";
+// Existing reusable components
+import JobCard from "../components/jobs/JobCard";
+import Alert from "../components/common/Alert";
+import Button from "../components/common/Button";
+import EmptyState from "../components/common/EmptyState";
+
+// Custom hooks
+import useJobSearch from "../hooks/useJobSearch";
+import useJobFilters from "../hooks/useJobFilters";
 import useSavedJobs from "../hooks/useSavedJobs";
 
-import getErrorMessage from "../utils/getErrorMessage";
+// Utilities
+import {
+  PAGE_SIZE,
+  getActiveFilters,
+} from "../utils/jobSearchConfig";
 
-const supportedFilters = [
-  "search",
-  "category",
-  "location",
-  "workMode",
-  "jobType",
-  "skills",
-  "company",
-  "industry",
-  "featured",
-  "trending",
-  "experience",
-  "experienceLevel",
-  "salaryMin",
-  "salaryMax",
-  "sort",
-  "page",
-];
+function getInitialView() {
+  try {
+    return localStorage.getItem(
+      "careerlens_jobs_view"
+    ) === "list"
+      ? "list"
+      : "grid";
+  } catch {
+    return "grid";
+  }
+}
 
 export default function JobsPage() {
-  const [searchParams, setSearchParams] =
-    useSearchParams();
+  const search = useJobSearch();
 
-  const queryKey = searchParams.toString();
+  const filterData = useJobFilters();
 
   const bookmarks = useSavedJobs();
 
-  const [revision, setRevision] = useState(0);
+  const [mobileFiltersOpen, setMobileFiltersOpen] =
+    useState(false);
 
-  const requestKey =
-    `${queryKey}|${revision}`;
+  const [view, setView] =
+    useState(getInitialView);
 
-  const [result, setResult] = useState({
-    key: null,
-    jobs: [],
-    pagination: null,
-    error: "",
-  });
+  const {
+    query,
+    queryKey,
+    jobs,
+    page,
+    sort,
+    pagination,
+    loading,
+    error,
+  } = search;
 
-  const loading =
-    result.key !== requestKey;
+  const total = pagination?.total ?? 0;
 
-  const jobs = loading
-    ? []
-    : result.jobs;
+  const currentPage =
+    pagination?.page ?? page;
 
-  const pagination = loading
-    ? null
-    : result.pagination;
+  const totalPages =
+    pagination?.totalPages ??
+    Math.ceil(total / PAGE_SIZE);
 
-  const error = loading
-    ? ""
-    : result.error;
+  const firstResult =
+    total > 0 && jobs.length > 0
+      ? (currentPage - 1) * PAGE_SIZE + 1
+      : 0;
 
-  useEffect(() => {
-    const controller = new AbortController();
+  const lastResult =
+    firstResult > 0
+      ? firstResult + jobs.length - 1
+      : 0;
 
-    const query = new URLSearchParams(queryKey);
+  const filterCount =
+    getActiveFilters(query).length;
 
-    const params = {
-      limit: 12,
-    };
+  const changeView = (nextView) => {
+    setView(nextView);
 
-    for (const key of supportedFilters) {
-      const value = query.get(key);
-
-      if (value !== null && value !== "") {
-        params[key] = value;
-      }
+    try {
+      localStorage.setItem(
+        "careerlens_jobs_view",
+        nextView
+      );
+    } catch {
+      // The view still works without storage.
     }
-
-    const loadJobs = async () => {
-      try {
-        const response =
-          await jobService.getJobs(
-            params,
-            {
-              signal: controller.signal,
-            }
-          );
-
-        if (!controller.signal.aborted) {
-          setResult({
-            key: requestKey,
-
-            jobs: response.jobs || [],
-
-            pagination: response.pagination,
-
-            error: "",
-          });
-        }
-      } catch (requestError) {
-        if (!controller.signal.aborted) {
-          setResult({
-            key: requestKey,
-            jobs: [],
-            pagination: null,
-
-            error: getErrorMessage(
-              requestError,
-              "Unable to load jobs."
-            ),
-          });
-        }
-      }
-    };
-
-    loadJobs();
-
-    return () => controller.abort();
-  }, [queryKey, requestKey]);
-
-  const activeFilters = [
-    ...searchParams.entries(),
-  ].filter(
-    ([key, value]) =>
-      supportedFilters.includes(key) &&
-      !["page", "sort"].includes(key) &&
-      value !== ""
-  );
-
-  const changePage = (page) => {
-    const next = new URLSearchParams(
-      searchParams
-    );
-
-    next.set("page", String(page));
-
-    setSearchParams(next);
-
-    window.scrollTo({
-      top: 0,
-      behavior: "instant",
-    });
   };
 
+  // Close the mobile dialog when switching
+  // to a desktop-sized viewport.
+  useEffect(() => {
+    const mediaQuery = window.matchMedia(
+      "(min-width: 961px)"
+    );
+
+    const handleResize = (event) => {
+      if (event.matches) {
+        setMobileFiltersOpen(false);
+      }
+    };
+
+    mediaQuery.addEventListener(
+      "change",
+      handleResize
+    );
+
+    return () => {
+      mediaQuery.removeEventListener(
+        "change",
+        handleResize
+      );
+    };
+  }, []);
+
   return (
-    <>
-      <PageHeader
-        eyebrow="DISCOVER YOUR NEXT OPPORTUNITY"
-        title="Find Jobs"
-        description="Explore career opportunities that match your professional interests."
+    <div className="advanced-jobs-page">
+      {/* Search hero */}
+      <JobSearchHero
+        key={`${query.search || ""}|${query.location || ""}`}
+        initialSearch={query.search || ""}
+        initialLocation={query.location || ""}
+        locations={
+          filterData.options.locations
+        }
+        onSearch={search.submitSearch}
       />
 
-      <section className="section">
+      <section className="jobs-discovery-section">
         <div className="container">
-          <div className="results-toolbar">
-            <div>
-              <h2>
-                {loading
-                  ? "Finding opportunities..."
-                  : error
-                    ? "Job search"
-                    : `${pagination?.total ?? 0} opportunities found`}
-              </h2>
+          {/* Breadcrumb navigation */}
+          <nav
+            className="jobs-breadcrumbs"
+            aria-label="Breadcrumb"
+          >
+            <Link to="/">Home</Link>
 
-              {activeFilters.length > 0 && (
-                <div className="results-filter-list">
-                  {activeFilters.map(
-                    ([key, value], index) => (
-                      <span
-                        className="job-skill"
-                        key={`${key}-${index}`}
-                      >
-                        {key}: {value}
-                      </span>
-                    )
-                  )}
+            <span aria-hidden="true">/</span>
+
+            <span aria-current="page">
+              Find Jobs
+            </span>
+          </nav>
+
+          <div className="jobs-discovery-grid">
+            {/* Desktop filters */}
+            <aside
+              className="desktop-job-filters"
+              aria-label="Job filters"
+            >
+              <JobFilters
+                key={queryKey}
+                query={query}
+                options={filterData.options}
+                loading={filterData.loading}
+                error={filterData.error}
+                onRetry={filterData.reload}
+                onApply={search.applyFilters}
+              />
+
+              <div className="filter-help-card">
+                <div>
+                  <Info size={19} />
+
+                  <strong>
+                    Search smarter
+                  </strong>
+                </div>
+
+                <p>
+                  Combine career categories,
+                  technical skills and work-mode
+                  preferences to discover
+                  relevant opportunities.
+                </p>
+
+                <Link to="/ai-dashboard">
+                  Explore AI career insights
+                </Link>
+              </div>
+            </aside>
+
+            {/* Search results */}
+            <div
+              className="jobs-results-column"
+              aria-busy={loading}
+            >
+              <JobResultsToolbar
+                total={total}
+                loading={loading}
+                error={error}
+                sort={sort}
+                onSort={search.changeSort}
+                view={view}
+                onViewChange={changeView}
+                filterCount={filterCount}
+                onOpenFilters={() =>
+                  setMobileFiltersOpen(true)
+                }
+                firstResult={firstResult}
+                lastResult={lastResult}
+              />
+
+              <ActiveFilters
+                query={query}
+                onRemove={search.removeFilter}
+                onClear={search.clearAll}
+              />
+
+              {bookmarks.error && (
+                <div className="jobs-bookmark-error">
+                  <Alert type="warning">
+                    {bookmarks.error}
+                  </Alert>
+
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={
+                      bookmarks.reloadSavedJobs
+                    }
+                  >
+                    Retry saved jobs
+                  </Button>
                 </div>
               )}
-            </div>
 
-            <div className="results-actions">
-              <Link
-                to="/"
-                className="btn btn-outline btn-sm"
-              >
-                <Search size={16} />
-                New Search
-              </Link>
-
-              {searchParams.size > 0 && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() =>
-                    setSearchParams({})
-                  }
+              {/* Loading state */}
+              {loading ? (
+                <div
+                  role="status"
+                  aria-label="Loading job opportunities"
                 >
-                  Clear Filters
-                </Button>
+                  <span className="sr-only">
+                    Loading job opportunities
+                  </span>
+
+                  <div
+                    className={`advanced-job-results ${
+                      view === "list"
+                        ? "jobs-list-view"
+                        : "jobs-grid-view"
+                    }`}
+                  >
+                    {Array.from(
+                      { length: 6 },
+                      (_, index) => (
+                        <JobCardSkeleton
+                          key={index}
+                        />
+                      )
+                    )}
+                  </div>
+                </div>
+              ) : error ? (
+                /* Request error */
+                <div className="jobs-error-state">
+                  <Alert type="error">
+                    {error}
+                  </Alert>
+
+                  <Button
+                    icon={RefreshCw}
+                    onClick={search.retry}
+                  >
+                    Retry Search
+                  </Button>
+                </div>
+              ) : jobs.length === 0 ? (
+                /* Empty results */
+                <EmptyState
+                  icon={SearchX}
+                  title={
+                    total > 0
+                      ? "This page has no results"
+                      : "No matching opportunities"
+                  }
+                  description={
+                    total > 0
+                      ? "Try returning to the first page of your search."
+                      : "Try changing your search keyword, location, salary preferences or selected skills."
+                  }
+                  action={
+                    <div className="jobs-empty-actions">
+                      {total > 0 && page > 1 ? (
+                        <Button
+                          onClick={() =>
+                            search.changePage(1)
+                          }
+                        >
+                          Return to First Page
+                        </Button>
+                      ) : (
+                        <Button
+                          onClick={search.clearAll}
+                        >
+                          Clear All Filters
+                        </Button>
+                      )}
+
+                      <Link
+                        to="/"
+                        className="btn btn-outline btn-md"
+                      >
+                        Back to Homepage
+                      </Link>
+                    </div>
+                  }
+                />
+              ) : (
+                /* Actual job cards */
+                <>
+                  <div
+                    className={`advanced-job-results ${
+                      view === "list"
+                        ? "jobs-list-view"
+                        : "jobs-grid-view"
+                    }`}
+                  >
+                    {jobs.map((job) => (
+                      <JobCard
+                        key={job._id}
+                        job={job}
+                        saved={bookmarks.isSaved(
+                          job._id
+                        )}
+                        saving={bookmarks.isPending(
+                          job._id
+                        )}
+                        bookmarkDisabled={
+                          bookmarks.loading ||
+                          Boolean(bookmarks.error)
+                        }
+                        onToggleSave={
+                          bookmarks.toggleSavedJob
+                        }
+                      />
+                    ))}
+                  </div>
+
+                  <JobPagination
+                    page={currentPage}
+                    totalPages={totalPages}
+                    onChange={search.changePage}
+                    loading={loading}
+                  />
+
+                  <div className="jobs-results-note">
+                    <BriefcaseBusiness size={16} />
+
+                    <p>
+                      CareerLens job listings are
+                      fictional opportunities for
+                      academic demonstration.
+                    </p>
+                  </div>
+                </>
               )}
             </div>
           </div>
-
-          {bookmarks.error && (
-            <div className="results-bookmark-error">
-              <Alert type="warning">
-                {bookmarks.error}
-              </Alert>
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={bookmarks.reloadSavedJobs}
-              >
-                Retry saved jobs
-              </Button>
-            </div>
-          )}
-
-          {loading ? (
-            <Loader message="Searching available jobs..." />
-          ) : error ? (
-            <div>
-              <Alert type="error">
-                {error}
-              </Alert>
-
-              <div className="inline-actions">
-                <Button
-                  icon={RefreshCw}
-                  onClick={() =>
-                    setRevision(
-                      (previous) => previous + 1
-                    )
-                  }
-                >
-                  Retry
-                </Button>
-              </div>
-            </div>
-          ) : jobs.length === 0 ? (
-            <EmptyState
-              icon={Search}
-              title="No jobs match your search"
-              description="Try a different keyword, location or career category."
-              action={
-                <Link
-                  to="/jobs"
-                  className="btn btn-primary btn-md"
-                >
-                  View All Jobs
-                </Link>
-              }
-            />
-          ) : (
-            <div className="home-jobs-grid">
-              {jobs.map((job) => (
-                <JobCard
-                  key={job._id}
-                  job={job}
-                  saved={bookmarks.isSaved(job._id)}
-                  saving={bookmarks.isPending(job._id)}
-                  bookmarkDisabled={
-                    bookmarks.loading ||
-                    Boolean(bookmarks.error)
-                  }
-                  onToggleSave={bookmarks.toggleSavedJob}
-                />
-              ))}
-            </div>
-          )}
-
-          {!loading &&
-            !error &&
-            pagination?.total > 0 &&
-            pagination.totalPages > 1 && (
-              <div className="results-pagination">
-                <Button
-                  variant="outline"
-                  icon={ArrowLeft}
-                  disabled={
-                    !pagination.hasPreviousPage
-                  }
-                  onClick={() =>
-                    changePage(
-                      pagination.page - 1
-                    )
-                  }
-                >
-                  Previous
-                </Button>
-
-                <span>
-                  Page {pagination.page} of{" "}
-                  {pagination.totalPages}
-                </span>
-
-                <Button
-                  variant="outline"
-                  icon={ArrowRight}
-                  disabled={
-                    !pagination.hasNextPage
-                  }
-                  onClick={() =>
-                    changePage(
-                      pagination.page + 1
-                    )
-                  }
-                >
-                  Next
-                </Button>
-              </div>
-            )}
         </div>
       </section>
-    </>
+
+      {/* Responsive mobile filter dialog */}
+      <MobileFilterDrawer
+        key={queryKey}
+        open={mobileFiltersOpen}
+        onClose={() =>
+          setMobileFiltersOpen(false)
+        }
+        onApply={search.applyFilters}
+        query={query}
+        options={filterData.options}
+        loading={filterData.loading}
+        error={filterData.error}
+        onRetry={filterData.reload}
+      />
+    </div>
   );
 }
