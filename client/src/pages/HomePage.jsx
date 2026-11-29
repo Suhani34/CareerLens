@@ -1,277 +1,308 @@
-import { useEffect, useState } from "react";
-
 import { Link } from "react-router-dom";
 
 import {
-  ArrowRight,
   BriefcaseBusiness,
   Building2,
-  Layers3,
   BookOpen,
-  Sparkles,
-  Search,
-  ShieldCheck,
-  TrendingUp,
+  Flame,
+  RefreshCw,
 } from "lucide-react";
 
-import api from "../services/api";
+// Homepage sections
+import HeroSection from "../components/home/HeroSection";
+import StatsSection from "../components/home/StatsSection";
+import CategoriesSection from "../components/home/CategoriesSection";
+import SectionHeading from "../components/home/SectionHeading";
+import AISection from "../components/home/AISection";
+import CandidateCTA from "../components/home/CandidateCTA";
 
-import useAuth from "../hooks/useAuth";
+// Reusable cards
+import JobCard from "../components/jobs/JobCard";
+import CompanyCard from "../components/companies/CompanyCard";
+import ArticleCard from "../components/articles/ArticleCard";
 
+// Common components
 import Alert from "../components/common/Alert";
 import Loader from "../components/common/Loader";
+import EmptyState from "../components/common/EmptyState";
+import Button from "../components/common/Button";
 
-import getErrorMessage from "../utils/getErrorMessage";
+// Custom hooks
+import useHomeData from "../hooks/useHomeData";
+import useSavedJobs from "../hooks/useSavedJobs";
+
+function CollectionContent({
+  loading,
+  error,
+  items,
+  emptyTitle,
+  emptyIcon,
+  emptyDescription,
+  className,
+  renderItem,
+}) {
+  if (loading) {
+    return (
+      <Loader message="Loading opportunities..." />
+    );
+  }
+
+  if (error) {
+    return (
+      <Alert type="error">
+        {error}
+      </Alert>
+    );
+  }
+
+  if (!items.length) {
+    return (
+      <EmptyState
+        icon={emptyIcon}
+        title={emptyTitle}
+        description={emptyDescription}
+      />
+    );
+  }
+
+  return (
+    <div className={className}>
+      {items.map(renderItem)}
+    </div>
+  );
+}
 
 export default function HomePage() {
   const {
-    isAuthenticated,
-    user,
-  } = useAuth();
+    stats,
+    filters,
+    featuredJobs,
+    trendingJobs,
+    companies,
+    articles,
+    errors,
+    loading,
+    error,
+    reload,
+  } = useHomeData();
 
-  const [stats, setStats] = useState(null);
+  const bookmarks = useSavedJobs();
 
-  const [error, setError] = useState("");
-
-  const [loading, setLoading] =
-    useState(true);
-
-  useEffect(() => {
-    const controller = new AbortController();
-
-    const loadStats = async () => {
-      try {
-        const response = await api.get(
-          "/stats",
-          {
-            signal: controller.signal,
-          }
-        );
-
-        setStats(response.data.data);
-      } catch (requestError) {
-        if (!controller.signal.aborted) {
-          setError(
-            getErrorMessage(
-              requestError,
-              "Unable to load platform statistics."
-            )
-          );
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
+  const renderJob = (job) => (
+    <JobCard
+      key={job._id}
+      job={job}
+      saved={bookmarks.isSaved(job._id)}
+      saving={bookmarks.isPending(job._id)}
+      bookmarkDisabled={
+        bookmarks.loading ||
+        Boolean(bookmarks.error)
       }
-    };
-
-    loadStats();
-
-    return () => controller.abort();
-  }, []);
-
-  const metrics = [
-    {
-      label: "Job Opportunities",
-      value: stats?.jobs,
-      icon: BriefcaseBusiness,
-    },
-
-    {
-      label: "Companies",
-      value: stats?.companies,
-      icon: Building2,
-    },
-
-    {
-      label: "Career Categories",
-      value: stats?.categories,
-      icon: Layers3,
-    },
-
-    {
-      label: "Career Articles",
-      value: stats?.articles,
-      icon: BookOpen,
-    },
-  ];
+      onToggleSave={bookmarks.toggleSavedJob}
+    />
+  );
 
   return (
-    <>
-      <section className="foundation-hero">
-        <div className="container foundation-hero-grid">
-          <div className="foundation-hero-content">
-            <div className="hero-tag">
-              <Sparkles size={16} />
-              A smarter approach to career discovery
-            </div>
+    <div className="premium-home">
+      {/* 1. Hero and functional search */}
+      <HeroSection
+        locations={filters?.locations || []}
+      />
 
-            <h1>
-              Discover opportunities.
-              <br />
-              <span>Build your future.</span>
-            </h1>
+      {/* 2. Error handling */}
+      {(
+        error ||
+        Object.keys(errors).length > 0 ||
+        bookmarks.error
+      ) && (
+        <div className="container home-error-area">
+          {(
+            error ||
+            Object.keys(errors).length > 0
+          ) && (
+            <>
+              <Alert type="warning">
+                {error ||
+                  "Some homepage sections could not be loaded."}
+              </Alert>
 
-            <p>
-              CareerLens connects job discovery,
-              professional development and intelligent
-              career insights in one powerful platform.
-            </p>
-
-            {isAuthenticated && (
-              <div className="hero-welcome">
-                Welcome back, {user.name}.
-              </div>
-            )}
-
-            <div className="hero-actions">
-              <Link
-                to="/jobs"
-                className="btn btn-primary btn-lg"
+              <Button
+                variant="outline"
+                icon={RefreshCw}
+                loading={loading}
+                onClick={reload}
               >
-                Explore Jobs
-                <ArrowRight size={18} />
-              </Link>
+                Reload homepage data
+              </Button>
+            </>
+          )}
 
-              <Link
-                to={
-                  isAuthenticated
-                    ? "/ai-dashboard"
-                    : "/register"
-                }
-                className="btn btn-outline btn-lg"
+          {bookmarks.error && (
+            <>
+              <Alert type="warning">
+                {bookmarks.error}
+              </Alert>
+
+              <Button
+                variant="outline"
+                onClick={bookmarks.reloadSavedJobs}
               >
-                {isAuthenticated
-                  ? "My Career Insights"
-                  : "Create Free Account"}
-              </Link>
-            </div>
-
-            <div className="hero-disclaimer">
-              <ShieldCheck size={16} />
-              Fictional listings for academic demonstration
-            </div>
-          </div>
-
-          <div className="foundation-hero-visual">
-            <div className="hero-visual-top">
-              <span className="hero-visual-icon">
-                <Search size={24} />
-              </span>
-
-              <div>
-                <strong>Career discovery</strong>
-                <p>Explore your possibilities</p>
-              </div>
-            </div>
-
-            {[
-              {
-                icon: BriefcaseBusiness,
-                title: "Find the right role",
-                description:
-                  "Explore jobs across career categories",
-              },
-              {
-                icon: Building2,
-                title: "Discover companies",
-                description:
-                  "Explore workplaces and industries",
-              },
-              {
-                icon: TrendingUp,
-                title: "Plan your next step",
-                description:
-                  "Understand your career interests",
-              },
-            ].map(
-              ({
-                icon: Icon,
-                title,
-                description,
-              }) => (
-                <div
-                  key={title}
-                  className="hero-visual-card"
-                >
-                  <span>
-                    <Icon size={22} />
-                  </span>
-
-                  <div>
-                    <strong>{title}</strong>
-                    <p>{description}</p>
-                  </div>
-
-                  <ArrowRight
-                    size={17}
-                    className="visual-card-arrow"
-                  />
-                </div>
-              )
-            )}
-
-            <div className="hero-visual-bottom">
-              <Sparkles size={18} />
-
-              <p>
-                Your career journey,
-                with a clearer perspective.
-              </p>
-            </div>
-          </div>
+                Retry saved jobs
+              </Button>
+            </>
+          )}
         </div>
-      </section>
+      )}
 
-      <section className="section">
+      {/* 3. Live platform statistics */}
+      <StatsSection
+        stats={stats}
+        loading={loading}
+        error={errors.stats}
+      />
+
+      {/* 4. Dynamic career categories */}
+      <CategoriesSection
+        categories={filters?.categories || []}
+        loading={loading}
+        error={errors.filters}
+      />
+
+      {/* 5. Featured jobs */}
+      <section
+        id="featured-jobs"
+        className="home-section home-section-alt"
+      >
         <div className="container">
-          <div className="section-intro text-center">
-            <span className="eyebrow">
-              EXPLORE THE PLATFORM
-            </span>
+          <SectionHeading
+            eyebrow="CURATED OPPORTUNITIES"
+            title="Featured opportunities"
+            description="Explore highlighted roles across a range of industries and experience levels."
+            actionLabel="View all featured jobs"
+            actionTo="/jobs?featured=true"
+          />
 
-            <h2>Opportunities at your fingertips</h2>
-
-            <p>
-              Discover the CareerLens database,
-              updated directly from our backend.
-            </p>
-          </div>
-
-          {loading && (
-            <Loader message="Loading platform statistics..." />
-          )}
-
-          <Alert type="error">
-            {error}
-          </Alert>
-
-          {stats && (
-            <div className="foundation-stats">
-              {metrics.map(
-                ({
-                  label,
-                  value,
-                  icon: Icon,
-                }) => (
-                  <article
-                    key={label}
-                    className="stat-card"
-                  >
-                    <span className="stat-icon">
-                      <Icon size={24} />
-                    </span>
-
-                    <strong>{value}</strong>
-
-                    <p>{label}</p>
-                  </article>
-                )
-              )}
-            </div>
-          )}
+          <CollectionContent
+            loading={loading}
+            error={errors.featuredJobs}
+            items={featuredJobs}
+            emptyTitle="No featured jobs available"
+            emptyDescription="Explore all active jobs to discover your next opportunity."
+            emptyIcon={BriefcaseBusiness}
+            className="home-jobs-grid"
+            renderItem={renderJob}
+          />
         </div>
       </section>
-    </>
+
+      {/* 6. Trending opportunities */}
+      <section
+        id="trending-jobs"
+        className="home-section"
+      >
+        <div className="container">
+          <SectionHeading
+            eyebrow="EXPLORE WHAT'S TRENDING"
+            title="Trending opportunities"
+            description="Discover highlighted trending roles from the CareerLens job database."
+            actionLabel="Explore trending jobs"
+            actionTo="/jobs?trending=true&sort=popular"
+          />
+
+          <CollectionContent
+            loading={loading}
+            error={errors.trendingJobs}
+            items={trendingJobs}
+            emptyTitle="No trending opportunities"
+            emptyDescription="New trending opportunities will appear when available."
+            emptyIcon={Flame}
+            className="home-trending-grid"
+            renderItem={renderJob}
+          />
+        </div>
+      </section>
+
+      {/* 7. AI career intelligence */}
+      <AISection />
+
+      {/* 8. Popular companies */}
+      <section
+        id="popular-companies"
+        className="home-section"
+      >
+        <div className="container">
+          <SectionHeading
+            eyebrow="DISCOVER YOUR NEXT WORKPLACE"
+            title="Popular companies"
+            description="Explore featured organizations and discover their available career opportunities."
+            actionLabel="View all companies"
+            actionTo="/companies"
+          />
+
+          <CollectionContent
+            loading={loading}
+            error={errors.companies}
+            items={companies}
+            emptyTitle="No featured companies"
+            emptyDescription="Featured companies will appear here when available."
+            emptyIcon={Building2}
+            className="home-companies-grid"
+            renderItem={(company) => (
+              <CompanyCard
+                key={company._id}
+                company={company}
+              />
+            )}
+          />
+        </div>
+      </section>
+
+      {/* 9. Featured career resources */}
+      <section
+        id="career-resources"
+        className="home-section home-section-alt"
+      >
+        <div className="container">
+          <SectionHeading
+            eyebrow="INVEST IN YOUR FUTURE"
+            title="Grow your career"
+            description="Discover practical advice for building skills, improving your resume and preparing for interviews."
+            actionLabel="View all resources"
+            actionTo="/blog"
+          />
+
+          <CollectionContent
+            loading={loading}
+            error={errors.articles}
+            items={articles}
+            emptyTitle="No featured articles"
+            emptyDescription="Career resources will appear here when available."
+            emptyIcon={BookOpen}
+            className="home-articles-grid"
+            renderItem={(article) => (
+              <ArticleCard
+                key={article._id}
+                article={article}
+              />
+            )}
+          />
+        </div>
+      </section>
+
+      {/* 10. Candidate call to action */}
+      <CandidateCTA />
+
+      <div className="container home-bottom-note">
+        <p>
+          All job listings and organizations
+          are fictional and provided for
+          academic demonstration.
+        </p>
+
+        <Link to="/about">
+          Learn about CareerLens
+        </Link>
+      </div>
+    </div>
   );
 }

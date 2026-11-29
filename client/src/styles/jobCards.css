@@ -1,0 +1,578 @@
+/* =========================================
+   COMPANY BRAND MARKS
+========================================= */
+
+.company-mark {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: 0.5px;
+  box-shadow: var(--shadow-sm);
+}
+
+.company-mark-lg {
+  width: 62px;
+  height: 62px;
+  border-radius: 17px;
+  font-size: 20px;
+}
+
+.company-mark-sm {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+
+/* =========================================
+   JOB CARDS
+========================================= */
+
+.job-card {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--white);
+  box-shadow: var(--shadow-sm);
+  transition:
+    transform var(--transition-base),
+    box-shadow var(--transition-base),
+    border-color var(--transition-base);
+}
+
+.job-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--primary-border);
+  box-shadow: var(--shadow-md);
+}
+
+.job-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+}
+
+.job-card-heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.job-card-title {
+  display: block;
+  color: var(--navy);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.job-card-title:hover {
+  color: var(--primary);
+}
+
+.job-card-company {
+  display: block;
+  margin-top: 5px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+a.job-card-company:hover {
+  color: var(--primary);
+}
+
+.job-bookmark {
+  width: 37px;
+  height: 37px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--white);
+  color: var(--text-secondary);
+  transition:
+    color var(--transition-fast),
+    background var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.job-bookmark:hover:not(:disabled),
+.job-bookmark-saved {
+  background: var(--primary-light);
+  border-color: var(--primary-border);
+  color: var(--primary);
+}
+
+.job-bookmark:disabled {
+  opacity: 0.6;
+}
+
+.job-card-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.job-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 9px;
+  border-radius: var(--radius-full);
+  background: var(--surface-alt);
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.job-badge-mode {
+  background: var(--primary-light);
+  color: var(--primary-dark);
+}
+
+.job-badge-featured {
+  background: #fff5dd;
+  color: #98600d;
+}
+
+.job-badge-trending {
+  background: #fff0e6;
+  color: #b45309;
+}
+
+.job-card-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 17px;
+}
+
+.job-card-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.job-card-meta svg {
+  color: var(--text-muted);
+}
+
+.job-card-description {
+  min-height: 66px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+.job-card-skills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.job-skill {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 5px 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--white);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+a.job-skill:hover {
+  border-color: var(--primary-border);
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.job-skill-more {
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.job-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 16px;
+  margin-top: auto;
+  border-top: 1px solid var(--border);
+}
+
+.job-card-salary {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.job-card-salary > span {
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+
+.job-card-salary > strong {
+  color: var(--navy);
+  font-size: 15px;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+.job-details-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: var(--primary-light);
+  color: var(--primary-dark);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.job-details-link:hover {
+  background: var(--primary);
+  color: var(--white);
+}
+
+.job-posted-time {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+/* =========================================
+   COMPANY CARDS
+========================================= */
+
+.company-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 23px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--white);
+  transition:
+    border-color var(--transition-base),
+    box-shadow var(--transition-base),
+    transform var(--transition-base);
+}
+
+.company-card:hover {
+  border-color: var(--primary-border);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-4px);
+}
+
+.company-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.company-external-link {
+  display: grid;
+  place-items: center;
+  width: 33px;
+  height: 33px;
+  border-radius: 9px;
+  color: var(--text-secondary);
+  background: var(--surface-alt);
+}
+
+.company-external-link:hover {
+  color: var(--primary);
+  background: var(--primary-light);
+}
+
+.company-card-name {
+  color: var(--navy);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.company-card-name:hover {
+  color: var(--primary);
+}
+
+.company-card-industry {
+  margin-top: 6px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.company-card-location {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 13px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.company-card-location > svg {
+  color: var(--primary);
+}
+
+.company-card-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 16px;
+  margin-top: auto;
+  border-top: 1px solid var(--border);
+}
+
+.company-card-location + .company-card-bottom {
+  margin-top: 19px;
+}
+
+.company-card-industry + .company-card-bottom {
+  margin-top: 19px;
+}
+
+.company-open-jobs {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 9px;
+  background: var(--primary-light);
+  color: var(--primary-dark);
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.company-open-jobs:hover {
+  background: var(--primary-border);
+}
+
+.company-profile-link {
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.company-profile-link:hover {
+  text-decoration: underline;
+}
+
+/* =========================================
+   CAREER ARTICLE CARDS
+========================================= */
+
+.article-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--white);
+  transition:
+    transform var(--transition-base),
+    box-shadow var(--transition-base);
+}
+
+.article-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+}
+
+.article-cover {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  overflow: hidden;
+  min-height: 170px;
+}
+
+.article-purple {
+  background:
+    linear-gradient(135deg, #f2edff, #ddd3ff);
+  color: #6254d9;
+}
+
+.article-blue {
+  background:
+    linear-gradient(135deg, #eaf3ff, #cddfff);
+  color: #2563eb;
+}
+
+.article-green {
+  background:
+    linear-gradient(135deg, #e7f8f0, #c6ebda);
+  color: #16835b;
+}
+
+.article-cover-circle {
+  position: absolute;
+  z-index: -1;
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  opacity: 0.13;
+  pointer-events: none;
+}
+
+.article-cover .circle-one {
+  right: -55px;
+  top: -105px;
+  box-shadow: 0 0 0 22px currentColor;
+}
+
+.article-cover .circle-two {
+  left: -70px;
+  bottom: -110px;
+}
+
+.article-cover-icon {
+  width: 78px;
+  height: 78px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-radius: 24px;
+  box-shadow:
+    0 12px 25px rgba(23, 32, 57, 0.05);
+  transition: transform var(--transition-base);
+}
+
+.article-cover:hover .article-cover-icon {
+  transform: scale(1.08) rotate(-3deg);
+}
+
+.article-cover-label {
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 1.8px;
+}
+
+.article-card-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 23px;
+  gap: 13px;
+}
+
+.article-card-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 11px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.article-category {
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--primary-light);
+  color: var(--primary-dark);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.article-card-title {
+  color: var(--navy);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.article-card-title:hover {
+  color: var(--primary);
+}
+
+.article-card-content > p {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.75;
+}
+
+.article-read-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 8px;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.article-read-link:hover {
+  text-decoration: underline;
+}
+
+/* =========================================
+   RESPONSIVE CARD STYLES
+========================================= */
+
+@media (max-width: 600px) {
+  .job-card,
+  .company-card {
+    padding: 20px;
+  }
+
+  .job-card-title {
+    font-size: 16px;
+  }
+
+  .job-card-description {
+    min-height: auto;
+  }
+
+  .article-card-content {
+    padding: 20px;
+  }
+}
