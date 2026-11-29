@@ -258,7 +258,7 @@ const startServer = async () => {
     // Local development server
     app.listen(
       PORT,
-      "127.0.0.1",
+      (process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1"),
 
       () => {
         console.log(

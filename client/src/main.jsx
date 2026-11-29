@@ -8,7 +8,7 @@ import { Toaster } from "react-hot-toast";
 
 import AuthProvider from "./context/AuthProvider";
 
-import App from "./App";
+import App from "./DemoApp";
 
 import "./index.css";
 
