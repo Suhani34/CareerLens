@@ -6,6 +6,8 @@
 @import "./styles/jobCards.css";
 @import "./styles/home.css";
 @import "./styles/jobSearch.css";
+@import "./styles/jobDetails.css";
+@import "./styles/companies.css";
 *,
 *::before,
 *::after {

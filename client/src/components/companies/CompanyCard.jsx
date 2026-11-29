@@ -4,19 +4,33 @@ import {
   MapPin,
   BriefcaseBusiness,
   ArrowUpRight,
+  Star,
 } from "lucide-react";
 
 import CompanyLogo from "./CompanyLogo";
 
-import { buildJobsUrl } from "../../utils/formatters";
+import {
+  buildJobsUrl,
+} from "../../utils/formatters";
+
+import {
+  formatHeadquarters,
+} from "../../utils/detailFormatters";
 
 export default function CompanyCard({
   company,
 }) {
-  const openJobs = company.openJobs ?? 0;
-
   const identifier =
     company.slug || company._id;
+
+  const companyUrl =
+    `/companies/${encodeURIComponent(identifier)}`;
+
+  const headquarters =
+    formatHeadquarters(company);
+
+  const hasJobCount =
+    typeof company.openJobs === "number";
 
   return (
     <article className="company-card">
@@ -26,21 +40,26 @@ export default function CompanyCard({
           size="lg"
         />
 
-        <Link
-          to={`/companies/${encodeURIComponent(
-            identifier
-          )}`}
-          className="company-external-link"
-          aria-label={`View ${company.name}`}
-        >
-          <ArrowUpRight size={20} />
-        </Link>
+        <div className="company-card-top-actions">
+          {company.featured && (
+            <span className="company-featured-label">
+              <Star size={12} />
+              Featured
+            </span>
+          )}
+
+          <Link
+            to={companyUrl}
+            className="company-external-link"
+            aria-label={`View ${company.name}`}
+          >
+            <ArrowUpRight size={20} />
+          </Link>
+        </div>
       </div>
 
       <Link
-        to={`/companies/${encodeURIComponent(
-          identifier
-        )}`}
+        to={companyUrl}
         className="company-card-name"
       >
         {company.name}
@@ -48,33 +67,40 @@ export default function CompanyCard({
 
       <p className="company-card-industry">
         {company.industry ||
-          "Explore this organization"}
+          "Industry not specified"}
       </p>
 
-      {company.headquarters && (
+      {headquarters && (
         <div className="company-card-location">
           <MapPin size={15} />
-          {company.headquarters}
+          {headquarters}
         </div>
       )}
 
       <div className="company-card-bottom">
         <Link
-          to={buildJobsUrl({
-            company: company.slug,
-          })}
+          to={
+            company.slug
+              ? buildJobsUrl({
+                  company: company.slug,
+                })
+              : companyUrl
+          }
           className="company-open-jobs"
         >
           <BriefcaseBusiness size={15} />
 
-          {openJobs} open{" "}
-          {openJobs === 1 ? "job" : "jobs"}
+          {hasJobCount
+            ? `${company.openJobs} open ${
+                company.openJobs === 1
+                  ? "job"
+                  : "jobs"
+              }`
+            : "Explore jobs"}
         </Link>
 
         <Link
-          to={`/companies/${encodeURIComponent(
-            identifier
-          )}`}
+          to={companyUrl}
           className="company-profile-link"
         >
           View company
