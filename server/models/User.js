@@ -20,6 +20,7 @@ const educationSchema = new mongoose.Schema(
   { _id: false }
 );
 
+
 const experienceSchema = new mongoose.Schema(
   {
     company: {
@@ -40,6 +41,66 @@ const experienceSchema = new mongoose.Schema(
     description: String,
   },
   { _id: false }
+);
+
+const candidateProjectSchema = new mongoose.Schema(
+    {
+        title: {
+            type: String,
+            required: true,
+            trim: true,
+            maxlength: 120,
+        },
+
+        description: {
+            type: String,
+            trim: true,
+            maxlength: 1500,
+            default: "",
+        },
+
+        technologies: {
+            type: [
+                {
+                    type: String,
+                    trim: true,
+                    maxlength: 80,
+                },
+            ],
+            default: [],
+            validate: {
+                validator: (items) => items.length <= 30,
+                message: "A project can contain at most 30 technologies",
+            },
+        },
+
+        url: {
+            type: String,
+            trim: true,
+            maxlength: 500,
+            default: "",
+            validate: {
+                validator: (value) => {
+                    if (!value) return true;
+
+                    try {
+                        const parsed = new URL(value);
+
+                        return [
+                            "http:",
+                            "https:",
+                        ].includes(parsed.protocol);
+                    } catch {
+                        return false;
+                    }
+                },
+                message: "Project URL must be a valid HTTP or HTTPS URL",
+            },
+        },
+    },
+    {
+        _id: true,
+    }
 );
 
 const userSchema = new mongoose.Schema(
@@ -112,6 +173,15 @@ const userSchema = new mongoose.Schema(
     experience: {
       type: [experienceSchema],
       default: [],
+    },
+
+    projects: {
+      type: [candidateProjectSchema],
+      default: [],
+      validate: {
+        validator: (items) => items.length <= 20,
+        message: "A profile can contain at most 20 projects",
+     },
     },
 
     resume: {

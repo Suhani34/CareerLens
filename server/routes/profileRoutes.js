@@ -11,7 +11,9 @@ const {
   getResume,
   deleteResume,
 } = require("../controllers/profileController");
-
+const {
+    getResumeFile,
+} = require("../controllers/resumeAccessController");
 const {
   protect,
 } = require("../middleware/auth");
@@ -47,14 +49,19 @@ router.post(
   saveResume
 );
 
-router.get(
-  "/resume",
-  getResume
-);
-
 router.delete(
   "/resume",
   deleteResume
 );
-
+router.get(
+    "/resume/file",
+    protect,
+    getResumeFile
+);
+router.post(
+    "/resume",
+    protect,
+    // upload.single("resume"),
+    uploadResume
+);
 module.exports = router;
