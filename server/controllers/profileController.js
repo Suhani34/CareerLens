@@ -32,7 +32,9 @@ const readWebUrl = (value, label) => {
     if (
       !["http:", "https:"].includes(
         parsed.protocol
-      )
+      ) ||
+      parsed.username ||
+      parsed.password
     ) {
       throw new Error();
     }
@@ -46,6 +48,7 @@ const readWebUrl = (value, label) => {
   }
 };
 
+// Validate dates
 const readDate = (value, label) => {
   if (
     value === undefined ||
@@ -74,7 +77,16 @@ const readDate = (value, label) => {
   return date;
 };
 
+// Validate education years
 const readYear = (value, label) => {
+  if (
+    value === undefined ||
+    value === null ||
+    value === ""
+  ) {
+    return undefined;
+  }
+
   const year = readNumber(value, label);
 
   if (year === undefined) {
@@ -113,6 +125,7 @@ const updateProfile = asyncHandler(
 
     const user = req.user;
 
+    // Update approved text fields
     const textFields = {
       name: 100,
       phone: 30,
@@ -121,7 +134,6 @@ const updateProfile = asyncHandler(
       bio: 2000,
     };
 
-    // Only allow explicitly approved fields
     for (
       const [field, maxLength]
       of Object.entries(textFields)
@@ -135,6 +147,7 @@ const updateProfile = asyncHandler(
       }
     }
 
+    // Update avatar
     if (body.avatar !== undefined) {
       user.avatar = readWebUrl(
         body.avatar,
@@ -241,10 +254,14 @@ const updateProfile = asyncHandler(
             "Experience record"
           );
 
-          if (
-            item.currentlyWorking !== undefined &&
-            typeof item.currentlyWorking !== "boolean"
-          ) {
+          // Support the existing database field
+          // and the original Phase 8 frontend field.
+          const workingValue =
+            item.currentlyWorking ??
+            item.current ??
+            false;
+
+          if (typeof workingValue !== "boolean") {
             throw new ApiError(
               400,
               "Currently working must be true or false"
@@ -252,7 +269,7 @@ const updateProfile = asyncHandler(
           }
 
           const currentlyWorking =
-            item.currentlyWorking === true;
+            workingValue === true;
 
           const startDate = readDate(
             item.startDate,
@@ -307,6 +324,95 @@ const updateProfile = asyncHandler(
               2000
             ),
           };
+        }
+      );
+    }
+
+    // Update candidate projects
+    if (body.projects !== undefined) {
+      if (
+        !Array.isArray(body.projects) ||
+        body.projects.length > 20
+      ) {
+        throw new ApiError(
+          400,
+          "A profile can contain at most 20 projects"
+        );
+      }
+
+      user.projects = body.projects.map(
+        (item) => {
+          requireObject(
+            item,
+            "Project record"
+          );
+
+          const title = readString(
+            item.title,
+            "Project title",
+            120
+          );
+
+          if (!title || !title.trim()) {
+            throw new ApiError(
+              400,
+              "Project title is required"
+            );
+          }
+
+          const technologies =
+            readStringArray(
+              item.technologies ?? [],
+              "Project technologies",
+              30
+            );
+
+          if (
+            technologies.some(
+              (technology) =>
+                technology.length > 80
+            )
+          ) {
+            throw new ApiError(
+              400,
+              "Technology names cannot exceed 80 characters"
+            );
+          }
+
+          const project = {
+            title,
+
+            description: readString(
+              item.description,
+              "Project description",
+              1500
+            ),
+
+            technologies,
+
+            url: readWebUrl(
+              item.url,
+              "Project URL"
+            ),
+          };
+
+          // Preserve IDs of existing projects
+          // belonging to this candidate.
+          if (item._id) {
+            const existingProject =
+              user.projects?.find(
+                (entry) =>
+                  String(entry._id) ===
+                  String(item._id)
+              );
+
+            if (existingProject) {
+              project._id =
+                existingProject._id;
+            }
+          }
+
+          return project;
         }
       );
     }
@@ -386,18 +492,30 @@ const updateProfile = asyncHandler(
       if (
         body.preferences.expectedSalary !== undefined
       ) {
-        user.set(
-          "preferences.expectedSalary",
-
+        const salary =
           readNumber(
             body.preferences.expectedSalary,
             "Expected salary"
-          ) ?? 0
+          ) ?? 0;
+
+        if (
+          !Number.isFinite(salary) ||
+          salary < 0
+        ) {
+          throw new ApiError(
+            400,
+            "Expected salary must be non-negative"
+          );
+        }
+
+        user.set(
+          "preferences.expectedSalary",
+          salary
         );
       }
     }
 
-    // Full document validation before saving
+    // Validate and persist candidate profile
     await user.save();
 
     return sendSuccess(
